@@ -1,0 +1,6 @@
+# INVALID: only printable ASCII and tab are allowed
+service experimental.invalid
+
+stdver 0.10
+
+constant string C "café"

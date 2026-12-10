@@ -1,0 +1,5 @@
+# INVALID: using declarations must follow imports
+service experimental.invalid
+
+using experimental.other.T
+import experimental.other

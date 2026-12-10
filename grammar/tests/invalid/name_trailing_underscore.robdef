@@ -1,0 +1,8 @@
+# INVALID: names may not end with an underscore
+service experimental.invalid
+
+stdver 0.10
+
+struct S
+    field int32 value_
+end

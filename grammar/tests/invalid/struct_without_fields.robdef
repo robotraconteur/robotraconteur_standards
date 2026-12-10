@@ -1,0 +1,7 @@
+# INVALID: a struct must have at least one field
+service experimental.invalid
+
+stdver 0.10
+
+struct S
+end

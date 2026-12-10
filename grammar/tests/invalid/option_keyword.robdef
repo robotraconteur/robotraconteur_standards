@@ -1,0 +1,6 @@
+# INVALID: the option keyword is deprecated syntax
+service experimental.invalid
+
+stdver 0.10
+
+option version 0.9

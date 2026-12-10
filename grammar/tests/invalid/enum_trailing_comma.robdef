@@ -1,0 +1,9 @@
+# INVALID: enum values are separated, not terminated, by commas
+service experimental.invalid
+
+stdver 0.10
+
+enum E
+    a = 1,
+    b,
+end

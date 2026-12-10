@@ -1,0 +1,8 @@
+# INVALID: void is only allowed as a function or callback return type
+service experimental.invalid
+
+stdver 0.10
+
+struct S
+    field void x
+end

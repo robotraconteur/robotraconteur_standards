@@ -1,0 +1,8 @@
+# INVALID: callbacks may not be generator functions
+service experimental.invalid
+
+stdver 0.10
+
+object O
+    callback int32{generator} c()
+end

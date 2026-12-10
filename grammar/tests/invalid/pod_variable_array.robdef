@@ -1,0 +1,8 @@
+# INVALID: pod fields may not use unbounded arrays
+service experimental.invalid
+
+stdver 0.10
+
+pod P
+    field double[] x
+end

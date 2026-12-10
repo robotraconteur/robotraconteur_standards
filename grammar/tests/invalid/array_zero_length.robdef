@@ -1,0 +1,8 @@
+# INVALID: array lengths must be positive
+service experimental.invalid
+
+stdver 0.10
+
+struct S
+    field double[0] x
+end

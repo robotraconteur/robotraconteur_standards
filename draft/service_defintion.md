@@ -33,88 +33,118 @@ Robot Raconteur uses a highly specialized object and data model to implement a R
 The remainder of this document will define the contents and syntax of a *Service Definition* file.
 
 
-### Regex
+### Grammar Notation
 
-Regex are used in this document to specify the syntax used in *Service Definition* files. These regex use the **PCRE* standard. Named groups are used for clarity. If a named group is not defined in a regex, it is assumed that the previous definition is included in the regex using `(?(DEFINE)` ... `)` to include the subroutine.
+The syntax of *Service Definition* files is specified by a context-free grammar written in the Extended Backus-Naur Form (EBNF) notation defined in section 6 of the [W3C XML 1.0 specification](https://www.w3.org/TR/xml/#sec-notation). Each rule defines one symbol:
+
+    symbol ::= expression
+
+| Expression | Matches |
+| ---------- | ------- |
+| `'text'` | The literal text, case sensitive |
+| `[a-zA-Z]` | Any one character in the listed ranges |
+| `[^"\]` | Any one character not listed |
+| `#xN` | The character with hexadecimal code point `N` |
+| `A B` | `A` followed by `B` |
+| `A \| B` | `A` or `B` |
+| `A - B` | Any text that matches `A` but does not match `B` |
+| `A?` | `A` or nothing |
+| `A*` | Zero or more occurrences of `A` |
+| `A+` | One or more occurrences of `A` |
+| `(A B)` | Grouping |
+| `/* ... */` | Comment |
+
+Rules are of two kinds:
+
+* **Lexical rules** have names in `UPPER_CASE`. They match a contiguous run of characters, and blanks may not appear inside them. For example, the type `double[6,6]{list}` is a single `VALUE_TYPE` and may not be written `double [6,6] {list}`.
+* **Syntactic rules** have names in `lower_case`. Blanks may appear between their parts only where the rule includes `S`.
+
+Keywords (see [Keywords](#keywords)) match whole words only: a keyword does not match when it is immediately followed by a letter, digit, or underscore. For example, `int32x` is a name and not the keyword `int32` followed by `x`.
+
+The grammar applies to the text produced by the line processing rules in [Lines](#lines). The start symbol is `robdef`, defined in [Full Service Definition Syntax](#full-service-definition-syntax).
+
+The grammar is also published as a single file, [`grammar/service_definition.ebnf`](../grammar/service_definition.ebnf). The rules in this document and in that file are identical and appear in the same order. A checker that applies the grammar to `.robdef` files is provided as [`grammar/robdef_check.py`](../grammar/robdef_check.py).
 
 ## Character Set
 
-Service Definition files shall consist of the following characters as defined by the following regex character class:
+Service Definition files shall consist only of printable ASCII characters (`#x20` through `#x7E`), horizontal tab (`#x9`), carriage return (`#xD`), and line feed (`#xA`).
 
-    [A-Za-z0-9\r\n\t!"#$%&'\(\)*+,\-\.\/\:;<=>\?@\[\]\^_`,\{\|\}~ \\]
-
-Either UNIX or Windows line ending styles may be used. Line ending style must be consistent within a file.
+Either UNIX (`#xA`) or Windows (`#xD #xA`) line ending styles may be used. Line ending style must be consistent within a file.
 
 ## Lines
 
-Each line is a statement. Statements must be contained in one line, and more than one statement may not exist on the same line.
+Each line is a statement. Statements must be contained in one line, and more than one statement may not exist on the same line. Lines may be continued with a backslash `\` at the end of the line.
 
-Lines may be continued with a backslash `\` followed by a newline.
+Before the grammar is applied, the file is processed as follows:
 
-Whitespace at the beginning and end of a line is ignored.
+1. The file is split into physical lines at each line ending.
+2. Comment lines and documentation comment lines (see [Comments](#comments)) are removed.
+3. A line that ends with a backslash `\` is joined with the physical line that follows it. The backslash is replaced with a single blank. This is repeated while the joined line ends with a backslash. The line that follows a backslash is joined as is, even if it would otherwise be a comment line. A backslash must not end the last line of the file.
+4. Blanks (spaces and tabs) at the beginning and end of each line are removed.
+5. Empty lines are removed.
+6. Each remaining line is terminated by a single line feed, `NL`.
 
-The following regex substitution command can be used to expand line continuations:
-
-    s/\\\r?\n//gm
+The grammar describes the result of these steps.
 
 ## Comments
 
-Lines beginning with `#` shall be considered a comment. Comments must begin at the start of the line or after whitespace. They shall not begin after a statement. Comment regex:
-
-    s/^[ \t]*#[ -~\t]*$//g
+A line whose first non-blank character is `#` is a comment line. Comments must begin at the start of the line or after blanks. They shall not begin after a statement on the same line.
 
 ### Documentation Comments
 
-All declarations in service definitions except for `stdver`, `import`, `using`, and `implements` may be preceded with documentation comment blocks. These blocks start with a double pound sign, `##`, and consists of multiple lines with the double pound sign. A single pound sign comment or a blank line will reset the comment block. (Blank lines may exist between the documentation block and the declaration, but comment lines clear the documentation.) Documentation comment regex:
+All declarations in service definitions except for `stdver`, `import`, `using`, and `implements` may be preceded with documentation comment blocks. A documentation comment line is a line whose first non-blank characters are `##`. The text following `##` on the line is a line of documentation. Consecutive documentation comment lines form a documentation comment block, which is attached to the next declaration.
 
-    ^[ \t]*##([ -~\t]*)$
+* Blank lines may exist between the documentation block and the declaration.
+* A single pound sign comment line clears the documentation block.
+* A documentation comment line that follows a blank line starts a new documentation block, replacing the previous one.
 
+Documentation comments do not affect the syntax of the *Service Definition*.
 
 ## Keywords
 
 The following keywords are reserved:
 
-`object` `end` `option` `service` `struct` `import` `implements` `field` `property` `function` `event` `objref` `pipe` `callback` `wire` `memory` `void` `int8` `uint8` `int16` `uint16` `int32` `uint32` `int64` `uint64` `single` `double` `string` `varvalue` `varobject` `exception` `using` `constant` `enum` `pod` `namedarray` `cdouble` `csingle` `bool` `stdver`
+```ebnf
+KEYWORD        ::= 'object' | 'end' | 'option' | 'service' | 'struct' | 'import'
+                 | 'implements' | 'field' | 'property' | 'function' | 'event'
+                 | 'objref' | 'pipe' | 'callback' | 'wire' | 'memory' | 'void'
+                 | 'int8' | 'uint8' | 'int16' | 'uint16' | 'int32' | 'uint32'
+                 | 'int64' | 'uint64' | 'single' | 'double' | 'string'
+                 | 'varvalue' | 'varobject' | 'exception' | 'using' | 'constant'
+                 | 'enum' | 'pod' | 'namedarray' | 'cdouble' | 'csingle' | 'bool'
+                 | 'stdver'
+```
 
 ## Numeric Literals
 
-Numeric literals are used in *Service Definition* files in specific places, such as constant declarations. Integers, positive integers, and floating point rationals are available for use. Integers may sometimes be in hexadecimal form. The following regex patterns are defined for use in later declaration patters:
+Numeric literals are used in *Service Definition* files in specific places, such as constant declarations. Integers, positive integers, and floating point rationals are available for use. Integers may sometimes be in hexadecimal form.
 
-Decimal Integer:
+* `POS_INT` is a positive decimal integer.
+* `INT` is a decimal integer.
+* `HEX_INT` is a hexadecimal integer.
+* `INT_LITERAL` is a hexadecimal or decimal integer.
+* `FLOAT` is a floating point rational. Every decimal integer is also a valid `FLOAT`.
+* `NUMBER` is any supported numeric literal.
 
-    (?'int'[+\-]?(?:0|[1-9]\d*))
-
-Positive Decimal Integer:
-
-    (?'pos_int'(?:[1-9]\d*))
-
-Hexadecimal Integer:
-
-    (?'hex_int'[+\-]?0x[\da-fA-F]+)
-
-Hexadecimal Integer or Decimal Integer:
-
-    (?'hex_or_int'(?&hex_int)|(?&int))
-
-Floating Point Rational:
-
-    (?'float'[+\-]?(?:(?:0|[1-9]\d*)(?:\.\d*)?|(?:\.\d+))(?:[eE][+\-]?\d+)?)
-
-Any supported numeric literal:
-
-    (?'number'(?&hex_int)|(?&float)|(?&int))
+```ebnf
+POS_INT        ::= [1-9] [0-9]*
+INT            ::= [+-]? ('0' | POS_INT)
+HEX_INT        ::= [+-]? '0x' [0-9a-fA-F]+
+INT_LITERAL    ::= HEX_INT | INT
+FLOAT          ::= [+-]? (('0' | POS_INT) ('.' [0-9]*)? | '.' [0-9]+) ([eE] [+-]? [0-9]+)?
+NUMBER         ::= HEX_INT | FLOAT
+```
 
 **All overflows or underflows shall be treated as errors.**
 
 ## Whitespace
 
-Spaces and tabs are considered "blank" characters and match the following regex:
+Spaces and tabs are considered "blank" characters. `S` is a run of one or more blanks. `NL` is the line feed that terminates each line after line processing.
 
-    (?'blank'[ \t])
-
-Newlines may either be UNIX or Windows style. Blanks before and after newlines are ignored:
-
-    (?'newline'(?&blank)*(\r?\n)(?&blank)*)
+```ebnf
+S              ::= [ #x9]+
+NL             ::= #xA
+```
 
 ## Names
 
@@ -131,23 +161,28 @@ User-defined names are used throughout *Service Definition* files. These names m
   * `async_`
 * Not be a keyword
 
-Name Regex:
+The grammar enforces the character, underscore, and keyword rules. The remaining rules are checked during [Service Definition Verification](#service-definition-verification).
 
-    (?'name'[a-zA-Z](?:\w*[a-zA-Z0-9])?)
+```ebnf
+IDENTIFIER     ::= [a-zA-Z] ([a-zA-Z0-9_]* [a-zA-Z0-9])?
+NAME           ::= IDENTIFIER - KEYWORD
+```
 
 ## Service Definition Name
 
 *Service Definitions* names allow multiple Robot Raconteur style names separated by periods. This allows for namespacing. An example of a service name is `com.robotraconteur.geometry`, which defines geometry data types necessary for robotics computations.
 
-Service Definition name regex:
-
-    (?'service_name'(?:(?&name))(?:\.(?&name))*)
+```ebnf
+SERVICE_NAME   ::= NAME ('.' NAME)*
+```
 
 ## Fully Qualified Names
 
 Names that are imported from other *Service Definitions* are qualified by prefixing the name with the *Service Definition* name separated by a dot. An example of a fully qualified name is `com.robotraconteur.geometry.Vector3`.
 
-    (?'qualified_name'(?:(?&name))(?:\.(?&name))+)
+```ebnf
+QUALIFIED_NAME ::= NAME ('.' NAME)+
+```
 
 ## Types
 
@@ -248,7 +283,7 @@ Arrays can be variable length, variable length with a maximum length, or have a 
 
 #### Multi-dimensional Arrays
 
-*Multi-dimensional arrays* are arrays that have *n* dimensions instead of one dimension as in standard arrays. *Multi-dimensional* arrays are typically stored in *Fortran*  (column-major) order, with the dimensions stored separately from the array. *Multi-dimensional arrays* can either be variable sized or fixed sized.
+*Multi-dimensional arrays* are arrays that have *n* dimensions instead of one dimension as in standard arrays. *Multi-dimensional arrays* are typically stored in *Fortran*  (column-major) order, with the dimensions stored separately from the array. *Multi-dimensional arrays* can either be variable sized or fixed sized.
 
 #### Container Types
 
@@ -286,6 +321,15 @@ Type with array of maximum length, where `array_max_length` must be a positive i
 
     type_name[array_max_length-]
 
+Multi-dimensional array with fixed dimensions, where each dimension must be a positive integer. Any number of dimensions may be given:
+
+    type_name[dim1,dim2]
+    type_name[dim1,dim2,dim3]
+
+Multi-dimensional array with variable dimensions:
+
+    type_name[*]
+
 Type with list container:
 
     type_name{list}
@@ -304,21 +348,32 @@ Containers may also be combined with arrays, for example:
 
 If a `struct`, `object`, `pod` or `namedarray` is imported (and does not have a `using` declaration), the fully qualified name must be used for `type_name`. For example, `com.robotraconteur.geometry.Vector3` is the fully qualified `type_name` for `Vector3`. Fully qualified names follow all of the above syntax rules for arrays and containers.
 
-Type matching uses the following regex:
+The type syntax is defined by the following rules. A type is always a single lexical token and may not contain blanks.
 
-    (?'type'(?=(?!void))(?&name)(?:\.(?&name))*(?:\[(?:(?&pos_int)\-?|\*|(?&pos_int)(?:,(?&pos_int))|)\])?(?:\{(?:list|int32|string)\})?)
+* `BASE_TYPE` is the `type_name`: a primitive other than `void`, `varvalue`, or a local or fully qualified user-defined type name.
+* `VALUE_TYPE` is the general type used by fields, properties, parameters, pipes, wires, and callback returns.
+* `GENERATOR_TYPE` is a type with a `{generator}` container, used by the last parameter of a generator function.
+* `RETURN_TYPE` is a function return type, which may be `void` or have a `{generator}` container.
+* `POD_FIELD_TYPE`, `NAMEDARRAY_FIELD_TYPE`, `OBJREF_TYPE`, and `MEMORY_TYPE` are the restricted types used by pod fields, named array fields, `objref` members, and `memory` members.
 
-Voidable types match the following regex:
+```ebnf
+INT_TYPE       ::= 'int8' | 'uint8' | 'int16' | 'uint16' | 'int32' | 'uint32'
+                 | 'int64' | 'uint64'
+FLOAT_TYPE     ::= 'single' | 'double'
+BASE_TYPE      ::= INT_TYPE | FLOAT_TYPE | 'cdouble' | 'csingle' | 'bool'
+                 | 'string' | 'varvalue' | SERVICE_NAME
+ARRAY          ::= '[' (POS_INT (',' POS_INT)+ | POS_INT '-'? | '*')? ']'
+CONTAINER      ::= '{' ('list' | 'int32' | 'string') '}'
+VALUE_TYPE     ::= BASE_TYPE ARRAY? CONTAINER?
+GENERATOR_TYPE ::= BASE_TYPE ARRAY? '{generator}'
+RETURN_TYPE    ::= 'void' | BASE_TYPE ARRAY? (CONTAINER | '{generator}')?
+POD_FIELD_TYPE ::= BASE_TYPE ('[' (POS_INT (',' POS_INT)+ | POS_INT '-'?) ']')?
+NAMEDARRAY_FIELD_TYPE ::= BASE_TYPE ('[' POS_INT ']')?
+OBJREF_TYPE    ::= ('varobject' | SERVICE_NAME) ('[]' | '{int32}' | '{string}')?
+MEMORY_TYPE    ::= BASE_TYPE '[' '*'? ']'
+```
 
-    (?'type_voidable'(?&name)(?:\.(?&name))*(?:\[(?:(?&pos_int)\-?|\*|(?&pos_int)(?:,(?&pos_int))|)\])?(?:\{(?:list|int32|string)\})?)
-
-Types that can have generator containers match the following regex:
-
-    (?'type_generator'(?=(?!void))(?&name)(?:\.(?&name))*(?:\[(?:(?&pos_int)\-?|\*|(?&pos_int)(?:,(?&pos_int))|)\])?(?:\{(?:list|int32|string|generator)\})?)
-
-Types that can have generator containers and are voidable match the following regex:
-
-    (?'type_generator_voidable'(?&name)(?:\.(?&name))*(?:\[(?:(?&pos_int)\-?|\*|(?&pos_int)(?:,(?&pos_int))|)\])?(?:\{(?:list|int32|string|generator)\})?)
+The grammar restricts the array and container forms allowed in each context. Which base types are allowed in each context (for example, that pod fields must be numeric, pod, or named array types) is checked during [Service Definition Verification](#service-definition-verification).
 
 ## Service Definition Contents
 
@@ -330,17 +385,22 @@ All high level names must be unique. All names within a block declaration must b
 
 ### Service Name
 
-The first declaration in a *Service Definition* must be the name of the service. The declaration line must match the following regex:
+The first declaration in a *Service Definition* must be the name of the service.
 
-    ^(?&blank)*(?'service'service(?&blank)+(?&service_name))(?&blank)*$
+```ebnf
+service        ::= 'service' S SERVICE_NAME NL
+```
 
 This declaration must only appear once.
 
 ### Standard Version
 
-The *Service Definition* standard version should follow the *Service Name*. (The version of this document.). The declaration line must match the following regex:
+The *Service Definition* standard version should follow the *Service Name*. (The version of this document.)
 
-    ^(?&blank)*(?'stdver'stdver(?&blank)+\d+\.\d+(?:\.\d+)?)(?&blank)*$
+```ebnf
+stdver         ::= 'stdver' S VERSION NL
+VERSION        ::= [0-9]+ '.' [0-9]+ ('.' [0-9]+)?
+```
 
 This declaration must only appear once.
 
@@ -348,9 +408,9 @@ This declaration must only appear once.
 
 *Service definitions* can *import* other service definitions. The contents of the other *Service Definitions* can be accessed using fully qualified names or with `using` statements.
 
-The declaration line for imports must match the following regex:
-
-    ^(?&blank)*(?'import'import(?&blank)+(?:(?&name))(?:\.(?&name))*)(?&blank)+$
+```ebnf
+import         ::= 'import' S SERVICE_NAME NL
+```
 
 This declaration can appear multiple times with unique arguments.
 
@@ -358,9 +418,9 @@ This declaration can appear multiple times with unique arguments.
 
 Using declarations allow for imported types to be used without fully qualifying the type name. Using declarations can either use the unqualified name of the type, or use `as` to rename the type locally (create an alias).
 
-Using declarations must match the following regex:
-
-    ^(?&blank)*(?'using'using(?&blank)+(?&qualified_name)(?:(?&blank)+as(?&blank)(?&name))?)(?&blank)*$
+```ebnf
+using          ::= 'using' S QUALIFIED_NAME (S 'as' S NAME)? NL
+```
 
 This declaration can appear multiple times with unique types. A single type cannot be aliased more than once with different local names.
 
@@ -370,45 +430,31 @@ Constants are real numbers, real numeric arrays (single dimensional), or strings
 
 Strings allow JSON character escape sequences.
 
-Constant structures can be declared with fields pointing to other constants defined in the current service definition (not imported).
+Constant structures can be declared with fields pointing to other constants defined in the current service definition (not imported). Each `struct_field_value` gives the field name, followed by the name of the constant.
 
-Constant declaration lines must match one of the following regex:
-
-Scalar integer:
-
-    ^(?&blank)*(?'const_int'constant(?&blank)+(u?int(?:8|16|32|64))(?&blank)+(?&name)(?&blank)+(?&hex_or_int))(?&blank)*$
-
-Scalar floating point:
-
-    ^(?&blank)*(?'const_float'constant(?&blank)+(single|double)(?&blank)+(?&name)(?&blank)+(?&float))(?&blank)*$
-
-Integer arrays:
-
-    ^(?&blank)*(?'const_int_array'constant(?&blank)+(u?int(?:8|16|32|64))\[\](?&blank)+(?&name)(?&blank)+\{((?&blank)*(?&hex_or_int)(?:(?&blank)*,(?&blank)*(?&hex_or_int))*)?(?&blank)*\})(?&blank)*$
-
-Floating point array:
-
-    ^(?&blank)*(?'const_float_array'constant(?&blank)+(single|double)\[\](?&blank)+(?&name)(?&blank)+\{((?&blank)*(?&float)(?:(?&blank)*,(?&blank)*(?&float))*)?(?&blank)*\})(?&blank)*$
-
-Strings:
-
-    ^(?&blank)*(?'const_string'constant(?&blank)+string(?&blank)+(?&name)(?&blank)+"(?:(?:\\"|\\\\|\\\/|\\b|\\f|\\n|\\r|\\t|\\u[\da-fA-F]{4})|[^"\\])*")(?&blank)*$
-
-Structure:
-
-    ^(?&blank)*(?'const_struct'constant(?&blank)struct(?&blank)+(?&name)(?&blank)+\{(?&blank)*(?:(?&name)(?&blank)*\:(?&blank)+(?&name)(?:(?&blank)*,(?&blank)*(?&name)(?&blank)*\:(?&blank)+(?&name))*(?&blank)*)?\})(?&blank)*$
-
-All constants:
-
-    ^(?&blank)*(?'constant'(?:(?&const_int)|(?&const_float)|(?&const_int_array)|(?&const_float_array)|(?&const_string)|(?&const_struct)))
+```ebnf
+constant       ::= 'constant' S constant_value NL
+constant_value ::= INT_TYPE S NAME S INT_LITERAL
+                 | FLOAT_TYPE S NAME S FLOAT
+                 | INT_TYPE '[]' S NAME S '{' S? int_list? S? '}'
+                 | FLOAT_TYPE '[]' S NAME S '{' S? float_list? S? '}'
+                 | 'string' S NAME S STRING
+                 | 'struct' S NAME S '{' S? struct_field_list? S? '}'
+int_list       ::= INT_LITERAL (S? ',' S? INT_LITERAL)*
+float_list     ::= FLOAT (S? ',' S? FLOAT)*
+struct_field_list ::= struct_field_value (S? ',' S? struct_field_value)*
+struct_field_value ::= NAME S? ':' S? NAME
+STRING         ::= '"' (ESCAPE | [^"\])* '"'
+ESCAPE         ::= '\' (["\/bfnrt] | 'u' [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F])
+```
 
 ### Exceptions
 
 User-defined *exception* types can be defined in *service definitions*. User-defined exceptions are aliases to `RobotRaconteurRemoteException`.
 
-Exception declaration lines must match the following regex:
-
-    ^(?&blank)*(?'exception'exception(?&blank)+(?&name))(?&blank)*$
+```ebnf
+exception      ::= 'exception' S NAME NL
+```
 
 ### Enumerations
 
@@ -416,279 +462,224 @@ Enumerations are aliases to `int32`. They may be used with containers but may no
 
 Enumerations declarations are block types, meaning they combine multiple declarations. Enumerations begin with the keyword `enum` followed by the name of the enumeration. Next, the elements defined by the enumeration. Finally, the enumeration is closed using the `end` keyword on the last line by itself. Blank lines and comment lines are ignored.
 
-The first declaration line of an enumeration must match the following regex:
-
-    ^(?&blank)*enum(?&blank)+(?&name)(?&blank)*$
-
-The next lines contain the elements defined in the enum. Enumeration values must satisfy the following rules:
+Enumeration values must satisfy the following rules:
 
 * Value must be within the valid range for an `int32`
 * Value must be specified as a decimal or hexadecimal literal (using `0x` prefix notation and [0-9a-fA-F] characters)
 * Decimal and hexadecimal may be specified as negative using dash symbol as prefix
+* The first element must be given a value explicitly
 * Elements may be directly specified using an equal symbol, or will be implicitly set by incrementing the previous element by one
-* All elements must be separated by commas
+* All elements must be separated by commas. A comma must be on the same line as the element before it.
 * Elements may be on one or more lines
 
-Enumeration elements must match the following regex:
-
-    (?'enum_value'(?&name)(?:(?&blank)*=(?&blank)*(?&hex_or_int))?)
-
-The first enumeration element must match the following regex:
-
-    (?'enum_first_value'(?&name)(?:(?&blank)*=(?&blank)*(?&hex_or_int)))
-
-The closing line of the enumeration must match the following regex:
-
-    ^(?&blank)*end(?&blank)*$
-
-The full multi-line enumeration must match the following regex:
-
-    ^(?&blank)*(?'enum'enum(?&blank)+(?&name)(?&blank)*(?&newline)+(?&blank)*(?&enum_first_value)(?:(?&blank)*,(?&blank)*(?&newline)*(?&blank)*(?&enum_value))*(?&blank)*(?&newline)+(?&blank)*end)(?&blank)*$
+```ebnf
+enum           ::= 'enum' S NAME NL
+                   enum_first_value (S? ',' (S | NL)* enum_value)* NL
+                   'end' NL
+enum_first_value ::= NAME S? '=' S? INT_LITERAL
+enum_value     ::= NAME (S? '=' S? INT_LITERAL)?
+```
 
 ### Modifiers
 
-*Modifiers* may optionally be applied to *structure* fields, *pod* fields, *namedarray* fields, and *object* members. A list of modifiers is declared between square brackets, separated by commas, on the same line after the declaration of the *field* or *member*. Modifiers may either be a single word, such as `readonly`, or may contain parameters between parentheses, such as `mymodifier(10,34.4,myconstant)`. Parameters must be a constant integer scalar, a constant float scalar, or the name of a constant declared in the same scope. Currently used modifier names include `readonly`, `writeonly`, `unreliable`, `urgent`, `perclient`, `nolock`, and `nolockread`.
+*Modifiers* may optionally be applied to *structure* fields, *pod* fields, *namedarray* fields, and *object* members. A list of modifiers is declared between square brackets, separated by commas, on the same line after the declaration of the *field* or *member*. The modifier list must be separated from the declaration by at least one blank. Modifiers may either be a single word, such as `readonly`, or may contain parameters between parentheses, such as `mymodifier(10,34.4,myconstant)`. Parameters must be a constant integer scalar, a constant float scalar, or the name of a constant declared in the same scope. Currently used modifier names include `readonly`, `writeonly`, `unreliable`, `urgent`, `perclient`, `nolock`, and `nolockread`.
 
-Modifier parameters must match the following regex:
-
-    (?'modifier_param'(?:(?&number)|(?&name)))
-
-Modifiers must match the following regex:
-
-    (?'modifier'(?&name)(?:\((?&blank)*(?&modifier_param)(?:(?&blank)*,(?&blank)*(?&modifier_param))*(?&blank)*\))?)
-
-Modifier lists must match the following regex:
-
-    (?'modifier_list'\[(?&blank)*(?&modifier)(?:(?&blank)*,(?&blank)*(?&modifier))*(?&blank)*\])
+```ebnf
+modifiers      ::= '[' S? modifier (S? ',' S? modifier)* S? ']'
+modifier       ::= NAME ('(' S? modifier_param (S? ',' S? modifier_param)* S? ')')?
+modifier_param ::= NUMBER | NAME
+```
 
 ### Structures
 
 Structure declarations are block types, meaning they combine multiple declarations. Structures begin with the keyword `struct` followed by the name of the structure type. The next lines define the *fields* of the structure. Finally, the struct is closed using the `end` keyword on its own line. Blank lines and comment lines are ignored.
 
-The first declaration line of a struct must match the following regex:
-
-    ^(?&blank)*struct(?&blank)+(?&name)(?&blank)*$
-
-The following lines contain one or more *field* declarations. *Field* declarations begin with the keyword `field`, followed by the data type of the field, and finally the name of the *field*. *Fields* may optionally have modifiers following the name contained between in square brackets, with each modifier separated by commas.
-
-*Field* declaration lines must match the following regex:
-
-    ^(?&blank)*(?'field'field(?&blank)+(?&type)(?&blank)+(?&name)(?:(?&blank)+(?&modifier_list))?)(?&blank)*$
-
-The closing line of the struct must match the following regex:
-
-    ^(?&blank)*end(?&blank)*$
+The lines following the first line contain one or more *field* declarations. *Field* declarations begin with the keyword `field`, followed by the data type of the field, and finally the name of the *field*. *Fields* may optionally have modifiers following the name contained between in square brackets, with each modifier separated by commas.
 
 Constants may be declared before fields using the same syntax as at *service definition* scope.
 
-The full multi-line struct must match the following regex:
-
-    ^(?&blank)*(?'struct'struct(?&blank)+(?&name)(?&blank)*(?&newline)+(?:(?&blank)*(?&constant)(?&blank)*(?&newline)+)*(?:(?&blank)*(?&field)(?&blank)*(?&newline)+)+(?&blank)*end)(?&blank)*$
+```ebnf
+struct         ::= 'struct' S NAME NL constant* struct_field+ 'end' NL
+struct_field   ::= 'field' S VALUE_TYPE S NAME (S modifiers)? NL
+```
 
 ### Pods
 
 Pod declarations are block types, meaning they combine multiple declarations. Pods begin with the keyword `pod` followed by the name of the pod type. The next lines define the *fields* of the pod. Finally, the pod is closed using the `end` keyword on its own line. Blank lines and comment lines are ignored.
 
-The first declaration line of a pod must match the following regex:
-
-    ^(?&blank)*pod(?&blank)+(?&name)(?&blank)*$
-
-The following lines contain one or more *field* declarations. *Field* declarations begin with the keyword `field`, followed by the data type of the field, and finally the name of the *field*. *Fields* may optionally have modifiers following the name contained between in square brackets, with each modifier separated by commas.
-
-*Pods* have constrained type requirements. *Pod* field types must match the following regex:
-
-    (?'type_pod_field'(?=(?!void))(?&name)(?:\.(?&name))*(?:\[(?:(?&pos_int)\-?|(?&pos_int)(?:,(?&pos_int)))\])?)
-
-*Field* declaration lines must match the following regex:
-
-    ^(?&blank)*(?'field_pod'field(?&blank)+(?&type_pod_field)(?&blank)+(?&name)(?:(?&blank)+(?&modifier_list))?)(?&blank)*$
-
-The closing line of the pod must match the following regex:
-
-    ^(?&blank)*end(?&blank)*$
+The lines following the first line contain one or more *field* declarations, with the same form as *structure* fields. *Pods* have constrained type requirements: *pod* fields may not use variable length arrays, variable size multi-dimensional arrays, or containers.
 
 Constants may be declared before fields using the same syntax as at *service definition* scope.
 
-The full multi-line pod must match the following regex:
-
-    ^(?&blank)*(?'pod'pod(?&blank)+(?&name)(?&blank)*(?&newline)+(?:(?&blank)*(?&constant)(?&blank)*(?&newline)+)*(?:(?&blank)*(?&field_pod)(?&blank)*(?&newline)+)+(?&blank)*end)(?&blank)*$
+```ebnf
+pod            ::= 'pod' S NAME NL constant* pod_field+ 'end' NL
+pod_field      ::= 'field' S POD_FIELD_TYPE S NAME (S modifiers)? NL
+```
 
 ### Named array
 
 Named array declarations are block types, meaning they combine multiple declarations. Named arrays begin with the keyword `namedarray` followed by the name of the named array type. The next lines define the *fields* of the named array. Finally, the namedarray is closed using the `end` keyword on its own line. Blank lines and comment lines are ignored.
 
-The first declaration line of a namedarray must match the following regex:
-
-    ^(?&blank)*namedarray(?&blank)+(?&name)(?&blank)*$
-
-The following lines contain one or more *field* declarations. *Field* declarations begin with the keyword `field`, followed by the data type of the field, and finally the name of the *field*. *Fields* may optionally have modifiers following the name contained between in square brackets, with each modifier separated by commas.
-
-*Named arrays* have constrained type requirements. *Named array* field types must match the following regex:
-
-    (?'type_namedarray_field'(?=(?!void))(?&name)(?:\.(?&name))*(?:\[(?&pos_int)\])?)
-
-*Field* declaration lines must match the following regex:
-
-    ^(?&blank)*(?'field_namedarray'field(?&blank)+(?&type_namedarray_field)(?&blank)+(?&name)(?:(?&blank)+(?&modifier_list))?)(?&blank)*$
-
-The closing line of the namedarray must match the following regex:
-
-    ^(?&blank)*end(?&blank)*$
+The lines following the first line contain one or more *field* declarations, with the same form as *structure* fields. *Named arrays* have constrained type requirements: *named array* fields may only be scalars or fixed length single dimensional arrays.
 
 Constants may be declared before fields using the same syntax as at *service definition* scope.
 
-The full multi-line namedarray must match the following regex:
-
-    ^(?&blank)*(?'namedarray'namedarray(?&blank)+(?&name)(?&blank)*(?&newline)+(?:(?&blank)*(?&constant)(?&blank)*(?&newline)+)*(?:(?&blank)*(?&field_namedarray)(?&blank)*(?&newline)+)+(?&blank)*end)(?&blank)*$
+```ebnf
+namedarray     ::= 'namedarray' S NAME NL constant* namedarray_field+ 'end' NL
+namedarray_field ::= 'field' S NAMEDARRAY_FIELD_TYPE S NAME (S modifiers)? NL
+```
 
 ### Objects
 
-Object declarations are block types, meaning they combine multiple declarations. Objects begin with the keyword `object` followed by the name of the object type. The next lines define the *members* of the named array. Finally, the object is closed using the `end` keyword on its own line. Blank lines and comment lines are ignored.
+Object declarations are block types, meaning they combine multiple declarations. Objects begin with the keyword `object` followed by the name of the object type. Next, `constant` and `implements` declarations may appear in any order. These are followed by one or more *member* declarations. Finally, the object is closed using the `end` keyword on its own line. Blank lines and comment lines are ignored.
 
-The first declaration line of an object must match the following regex:
+*Member* declarations may be one of eight member types. Each type has its own syntax, described in the following subsections. Functions, events, and callbacks take a parenthesized parameter list. The parameter list must immediately follow the member name, with no blank in between.
 
-    ^(?&blank)*object(?&blank)+(?&name)(?&blank)*$
-
-The following lines contain one or more *member* declarations. *Member* declarations may be one of eight member types. each type has its own syntax. The following subsections discuss the available member types.
-
-After members are declared, the `end` statement is used to close the object.
-
-    ^(?&blank)*end(?&blank)*$
+```ebnf
+object         ::= 'object' S NAME NL (constant | implements)* member+ 'end' NL
+member         ::= property | function | event | objref | pipe | callback
+                 | wire | memory
+parameters     ::= parameter (S? ',' S? parameter)*
+parameter      ::= VALUE_TYPE S NAME
+```
 
 #### Properties
 
-Property declarations must match the following regex:
-
-    ^(?&blank)*(?'property'property(?&blank)+(?&type)(?&blank)+(?&name)(?:(?&blank)+(?&modifier_list))?)(?&blank)*$
+```ebnf
+property       ::= 'property' S VALUE_TYPE S NAME (S modifiers)? NL
+```
 
 Currently used modifiers for properties are `readonly`, `writeonly`, `perclient`, `urgent`, `nolock`, and `nolockread`.
 
 #### Functions
 
-Function declarations may be non-generator or generator functions. A function is a generator function if the last parameter or the return type has a `{generator}` container type.
+Function declarations may be non-generator or generator functions. A function is a generator function if the last parameter or the return type has a `{generator}` container type. Only the last parameter may have a `{generator}` container type.
 
-Function *parameters* must match the following regex:
+```ebnf
+function       ::= 'function' S RETURN_TYPE S NAME
+                   '(' S? function_params? S? ')' (S modifiers)? NL
+function_params ::= (parameter S? ',' S?)* (parameter | generator_parameter)
+generator_parameter ::= GENERATOR_TYPE S NAME
+```
 
-    (?'function_param'(?&type)(?&blank)+(?&name))
-
-A generator param must match the following regex:
-
-    (?'function_param_generator'(?&type_generator)(?&blank)+(?&name))
-
-Functions declarations must match the following regex:
-
-    ^(?&blank)*(?'function'function(?&blank)+(?&type_generator_voidable)(?&blank)+(?&name)\((?&blank)*(?:(?:(?&function_param)(?&blank)*,(?&blank)*)*(?&function_param_generator))?(?&blank)*\)(?:(?&blank)+(?&modifier_list))?)(?&blank)*$
-
-Currently used modifiers for properties are `urgent` and `nolock`.
+Currently used modifiers for functions are `urgent` and `nolock`.
 
 #### Events
 
-Event declarations must match the following regex:
-
-    ^(?&blank)*(?'event'event(?&blank)+(?&name)\((?&blank)*(?:(?:(?&function_param)(?&blank)*,(?&blank)*)*(?&function_param))?(?&blank)*\)(?:(?&blank)+(?&modifier_list))?)(?&blank)*$
+```ebnf
+event          ::= 'event' S NAME '(' S? parameters? S? ')' (S modifiers)? NL
+```
 
 Currently the `urgent` modifier may be used with events.
 
 #### Objref
 
-Objref declarations use a subset of standard *type* syntax. The *type* must match the following regex:
+Objref declarations use a subset of standard *type* syntax: an object type name or `varobject`, optionally followed by `[]`, `{int32}`, or `{string}`.
 
-    (?'type_objref'(?=(?!void))(?&name)(?:\.(?&name))*(?:\[\]|(?:\{(?:int32|string)\}))?)
-
-Objref declarations must match the following regex:
-
-    ^(?&blank)*(?'objref'objref(?&blank)+(?&type_objref)(?&blank)+(?&name)(?:(?&blank)+(?&modifier_list))?)(?&blank)*$
+```ebnf
+objref         ::= 'objref' S OBJREF_TYPE S NAME (S modifiers)? NL
+```
 
 Currently no modifiers are used with objrefs.
 
 #### Pipe
 
-Pipe declarations must match the following regex:
-
-    ^(?&blank)*(?'pipe'pipe(?&blank)+(?&type)(?&blank)+(?&name)(?:(?&blank)+(?&modifier_list))?)(?&blank)*$
+```ebnf
+pipe           ::= 'pipe' S VALUE_TYPE S NAME (S modifiers)? NL
+```
 
 Currently used modifiers for pipes are `readonly`, `writeonly`, `unreliable`, and `nolock`.
 
 #### Callback
 
-Callback declarations must match the following regex:
+Callbacks may not be generator functions.
 
-    ^(?&blank)*(?'callback'callback(?&blank)+(?&type_voidable)(?&blank)+(?&name)\((?&blank)*(?:(?:(?&function_param)(?&blank)*,(?&blank)*)*(?&function_param))?(?&blank)*\)(?:(?&blank)+(?&modifier_list))?)(?&blank)*$
+```ebnf
+callback       ::= 'callback' S ('void' | VALUE_TYPE) S NAME
+                   '(' S? parameters? S? ')' (S modifiers)? NL
+```
 
 Currently used modifiers for callbacks are `urgent`.
 
-Callbacks may not be generator functions.
-
 #### Wire
 
-Wire declarations must match the following regex:
-
-    ^(?&blank)*(?'wire'wire(?&blank)+(?&type)(?&blank)+(?&name)(?:(?&blank)+(?&modifier_list))?)(?&blank)*$
+```ebnf
+wire           ::= 'wire' S VALUE_TYPE S NAME (S modifiers)? NL
+```
 
 Currently used modifiers for wires are `readonly`, `writeonly`, and `nolock`.
 
 #### Memory
 
-Memory declarations use a subset of standard *type* syntax. The *type* must match the following regex:
+Memory declarations use a subset of standard *type* syntax: `[]` for a single dimensional memory, or `[*]` for a multi-dimensional memory. The base type must be a number, pod, or named array.
 
-    (?'type_memory'(?=(?!void))(?&name)(?:\.(?&name))*\[(?:|\*)\])
-
-The base type must be a number, pod, or named array.
-
-Memory declarations must match the following regex:
-
-    ^(?&blank)*(?'memory'memory(?&blank)+(?&type_memory)(?&blank)+(?&name)(?:(?&blank)+(?&modifier_list))?)(?&blank)*$
+```ebnf
+memory         ::= 'memory' S MEMORY_TYPE S NAME (S modifiers)? NL
+```
 
 Currently used modifiers for memories are `readonly`, `writeonly`, `nolock`, and `nolockread`.
 
 #### Implements
 
-Implements declarations must match the following syntax:
-
-    ^(?&blank)*(?'implements'implements(?&blank)+(?:(?&name))(?:\.(?&name))*)(?&blank)*$
+```ebnf
+implements     ::= 'implements' S SERVICE_NAME NL
+```
 
 #### Constant
 
 Constants may appear using the same syntax as at *service definition* scope.
-
-#### Full Structure Syntax
-
-The following regex will match any member type:
-
-    (?'member'(?:(?&property)|(?&function)|(?&event)|(?&objref)|(?&pipe)|(?&callback)|(?&wire)|(?&memory)))
-
-The full multi-line object declaration must match the following regex:
-
-    ^(?&blank)*(?'object'object(?&blank)+(?&name)(?&blank)*(?&newline)+(?:(?&blank)*(?:(?&constant)|(?&implements))(?&blank)*(?&newline)+)*(?:(?&blank)*(?&member)(?&blank)*(?&newline)+)+(?&blank)*end)(?&blank)*$
 
 ### Deprecated syntax
 
 * Older versions of Robot Raconteur used the `option` keyword. This is now deprecated, and should generate a warning and be ignored.
 * Older versions of Robot Raconteur include the type of block declaration with end, for example the `end` declaration for a structure would be `end struct` and the `end` declaration for `end object`. This is now deprecated and should be rejected for service definitions version 0.9 and higher.
 
+The grammar does not include deprecated syntax.
+
 ### Full Service Definition Syntax
 
-The full *service definition* (containing no deprecated syntax) must match the following regex after line continuations are expanded and comments removed:
+A *service definition* (containing no deprecated syntax) must match the `robdef` rule after line processing. Declarations must appear in the following order:
 
-    ^(?&newline)*(?'robdef'(?&service)(?&newline)+(?&stdver)(?:(?&newline)+(?&import))*(?:(?&newline)+(?&using))*(?:(?&newline)+(?:(?&constant)|(?&exception)|(?&enum)))*(?:(?&newline)+(?:(?&struct)|(?&pod)|(?&namedarray)))*(?:(?&newline)+(?&object))*)(?&newline)*$
+1. `service`
+2. `stdver`
+3. `import` declarations
+4. `using` declarations
+5. `constant`, `exception`, and `enum` declarations, in any order
+6. `struct`, `pod`, `namedarray`, and `object` declarations, in any order
+
+```ebnf
+robdef         ::= service stdver? import* using*
+                   (constant | exception | enum)*
+                   (struct | pod | namedarray | object)*
+```
 
 ## Service Definition Verification
 
 The following rules must be verified after a *Service Definition* has been parsed:
 
-* Names must be valid as described in the [Names](#Names) section
+* Names must be valid as described in the [Names](#names) section, including the rules on the `rr`, `robotraconteur`, `get_`, `set_`, and `async_` prefixes
 * Service definition scope level names including the names of structs, pods, namedarrays, objects, exceptions, constants, enums, and using aliases, must be unique
 * Block scope names including the names of constants, fields, members, and enumeration values must be unique within the block. They are not required to be unique against service definition scope names.
-* Modifiers are valid and are unique, or have unique parameters if the modifier name is repeated. Unknown modifiers should be ignored and a warning generated.
+* Modifiers are valid and are unique, or have unique parameters if the modifier name is repeated. Unknown modifiers should be ignored and a warning generated. Modifier parameters that are names must refer to constants declared in the same scope.
 * All imported service definitions and service definition types are available
 * Imported service definitions do not have greater `stdver`
-* All types are valid and follow the rules for each type and usage
+* All types are valid and follow the rules for each type and usage, including:
+  * Only numeric primitives, pods, and named arrays may be arrays
+  * Enumerations may not be used in arrays
+  * Pod fields must be numeric primitives, pods, or named arrays
+  * Named array fields must be numeric primitives or named arrays, and all elements of a named array must have the same primitive type
+  * Memory base types must be numeric primitives, pods, or named arrays
+  * Objref types must be object types
+  * Pods and named arrays must not be recursive
+* Constant values must be within the range of their type, and constant structure fields must refer to constants defined in the current service definition
 * All implemented object types exist, and the implementing object exactly implements each member and constant of the implemented object. No implicit inheritance is assumed.
 * All members and fields are valid
 
 ## Verification
 
 It shall be assumed that `RobotRaconteurGen --verify-robdef` accurately interprets the *Service Definition* standard.
+
+The syntax of a *Service Definition* file can be checked against the grammar in this document with `python grammar/robdef_check.py FILE.robdef`. This checks syntax only, not the rules in [Service Definition Verification](#service-definition-verification).
 
 ## Conventions
 

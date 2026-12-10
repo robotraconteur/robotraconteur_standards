@@ -1,0 +1,10 @@
+# No stdver line, tabs for indentation, trailing blanks, and blank lines
+	service experimental.grammar_legacy_layout   
+
+	struct S	
+		field int32	value  
+	end
+
+object O
+	property S s
+end

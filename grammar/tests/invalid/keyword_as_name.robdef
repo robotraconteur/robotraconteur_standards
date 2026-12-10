@@ -1,0 +1,8 @@
+# INVALID: names may not be keywords
+service experimental.invalid
+
+stdver 0.10
+
+struct S
+    field int32 pipe
+end

@@ -1,0 +1,8 @@
+# INVALID: objref supports only [], {int32} and {string}
+service experimental.invalid
+
+stdver 0.10
+
+object O
+    objref O{list} c
+end

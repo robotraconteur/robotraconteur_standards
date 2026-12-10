@@ -1,0 +1,8 @@
+# INVALID: named array fields may only use fixed length arrays
+service experimental.invalid
+
+stdver 0.10
+
+namedarray N
+    field double[3-] x
+end

@@ -1,0 +1,8 @@
+# INVALID: only the last function parameter may be a generator
+service experimental.invalid
+
+stdver 0.10
+
+object O
+    function void f(int32{generator} a, int32 b)
+end

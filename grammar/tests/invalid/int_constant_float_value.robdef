@@ -1,0 +1,6 @@
+# INVALID: integer constants require integer values
+service experimental.invalid
+
+stdver 0.10
+
+constant int32 C 1.5

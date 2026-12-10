@@ -1,0 +1,91 @@
+## Documentation comment for the service
+service experimental.grammar_full
+
+stdver 0.10
+
+import experimental.grammar_other
+import com.robotraconteur.geometry
+
+using com.robotraconteur.geometry.Vector3
+using experimental.grammar_other.Thing as LocalThing
+
+# Constants of every kind
+constant int32 INT_CONST -42
+constant uint32 HEX_CONST 0xFF
+constant double FLOAT_CONST -1.5e3
+constant single INT_AS_FLOAT 2
+constant int16[] INT_ARRAY {1, -2, 0x3}
+constant double[] FLOAT_ARRAY {}
+constant string STR_CONST "tab\t quote\" slash\/ unicode\u00e9"
+constant struct STRUCT_CONST {a: INT_CONST, b : HEX_CONST}
+
+exception GrammarError
+
+## Enum with explicit and implicit values
+enum Color
+    red = -1,
+    green, blue = 0x10,
+    purple
+end
+
+constant int32 AFTER_ENUM 1
+
+struct Everything
+    constant int32 INNER 5
+    field double scalar
+    field double[] var_array
+    field double[3] fixed_array
+    field double[8-] max_array
+    field double[2,3,4] multi_array
+    field double[*] multi_var
+    field string{list} names
+    field Vector3{int32} by_int
+    field experimental.grammar_other.Thing[]{string} by_name
+    field varvalue anything [mymodifier(1, -2.5, 0x3, INNER), other]
+    field Color color
+end
+
+object FirstObject
+    property int32 p
+end
+
+pod Sample
+    field double x
+    field uint8[16] id
+    field double[4-] limited
+    field int32[2,2] matrix
+    field Point point
+end
+
+namedarray Point
+    field double[3] xyz
+    field Vector3 other
+end
+
+object Device
+    constant string NAME "device"
+    implements experimental.grammar_other.Base
+    implements FirstObject
+
+    property double speed [readonly, urgent]
+    property double{list} speeds
+    function void reset()
+    function double add(double a, double b) [urgent]
+    function Sample{generator} stream(int32 count)
+    function void consume(string name, Sample{generator} samples)
+    function double[]{generator} both(double[]{generator} values)
+    function Color long_function(double a, \
+        double b)
+    event changed(int32 old, int32 new)
+    event pinged()
+    objref Device child
+    objref varobject anything
+    objref Device[] children
+    objref Device{string} named
+    pipe Sample samples [unreliable]
+    callback void notify(string message)
+    callback double compute(double x)
+    wire double[3]{list} position [readonly]
+    memory double[] buffer
+    memory double[*] image
+end

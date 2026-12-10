@@ -1,0 +1,192 @@
+/*
+ * Robot Raconteur Service Definition grammar
+ *
+ * This file is the normative grammar of the Robot Raconteur Service
+ * Definition Standard (draft/service_defintion.md). The rules appear in the
+ * specification in the same order, and CI checks that the two are identical.
+ *
+ * Notation: W3C EBNF, as used in the XML 1.0 specification (section 6).
+ * Rules named in UPPER_CASE are lexical: they match a contiguous run of
+ * characters with no blanks inside. Rules named in lower_case are syntactic:
+ * blanks between their parts appear only where S is written.
+ *
+ * The grammar applies to the text produced by line processing (see the Lines
+ * and Comments sections of the specification). Keyword literals match whole
+ * words only: a keyword does not match when it is immediately followed by a
+ * letter, digit, or underscore.
+ */
+
+/* ---- Keywords ---- */
+
+KEYWORD        ::= 'object' | 'end' | 'option' | 'service' | 'struct' | 'import'
+                 | 'implements' | 'field' | 'property' | 'function' | 'event'
+                 | 'objref' | 'pipe' | 'callback' | 'wire' | 'memory' | 'void'
+                 | 'int8' | 'uint8' | 'int16' | 'uint16' | 'int32' | 'uint32'
+                 | 'int64' | 'uint64' | 'single' | 'double' | 'string'
+                 | 'varvalue' | 'varobject' | 'exception' | 'using' | 'constant'
+                 | 'enum' | 'pod' | 'namedarray' | 'cdouble' | 'csingle' | 'bool'
+                 | 'stdver'
+
+/* ---- Numeric literals ---- */
+
+POS_INT        ::= [1-9] [0-9]*
+INT            ::= [+-]? ('0' | POS_INT)
+HEX_INT        ::= [+-]? '0x' [0-9a-fA-F]+
+INT_LITERAL    ::= HEX_INT | INT
+FLOAT          ::= [+-]? (('0' | POS_INT) ('.' [0-9]*)? | '.' [0-9]+) ([eE] [+-]? [0-9]+)?
+NUMBER         ::= HEX_INT | FLOAT
+
+/* ---- Whitespace ---- */
+
+S              ::= [ #x9]+
+NL             ::= #xA
+
+/* ---- Names ---- */
+
+IDENTIFIER     ::= [a-zA-Z] ([a-zA-Z0-9_]* [a-zA-Z0-9])?
+NAME           ::= IDENTIFIER - KEYWORD
+
+/* ---- Service definition names ---- */
+
+SERVICE_NAME   ::= NAME ('.' NAME)*
+
+/* ---- Fully qualified names ---- */
+
+QUALIFIED_NAME ::= NAME ('.' NAME)+
+
+/* ---- Type syntax ---- */
+
+INT_TYPE       ::= 'int8' | 'uint8' | 'int16' | 'uint16' | 'int32' | 'uint32'
+                 | 'int64' | 'uint64'
+FLOAT_TYPE     ::= 'single' | 'double'
+BASE_TYPE      ::= INT_TYPE | FLOAT_TYPE | 'cdouble' | 'csingle' | 'bool'
+                 | 'string' | 'varvalue' | SERVICE_NAME
+ARRAY          ::= '[' (POS_INT (',' POS_INT)+ | POS_INT '-'? | '*')? ']'
+CONTAINER      ::= '{' ('list' | 'int32' | 'string') '}'
+VALUE_TYPE     ::= BASE_TYPE ARRAY? CONTAINER?
+GENERATOR_TYPE ::= BASE_TYPE ARRAY? '{generator}'
+RETURN_TYPE    ::= 'void' | BASE_TYPE ARRAY? (CONTAINER | '{generator}')?
+POD_FIELD_TYPE ::= BASE_TYPE ('[' (POS_INT (',' POS_INT)+ | POS_INT '-'?) ']')?
+NAMEDARRAY_FIELD_TYPE ::= BASE_TYPE ('[' POS_INT ']')?
+OBJREF_TYPE    ::= ('varobject' | SERVICE_NAME) ('[]' | '{int32}' | '{string}')?
+MEMORY_TYPE    ::= BASE_TYPE '[' '*'? ']'
+
+/* ---- Service name ---- */
+
+service        ::= 'service' S SERVICE_NAME NL
+
+/* ---- Standard version ---- */
+
+stdver         ::= 'stdver' S VERSION NL
+VERSION        ::= [0-9]+ '.' [0-9]+ ('.' [0-9]+)?
+
+/* ---- Imports ---- */
+
+import         ::= 'import' S SERVICE_NAME NL
+
+/* ---- Using ---- */
+
+using          ::= 'using' S QUALIFIED_NAME (S 'as' S NAME)? NL
+
+/* ---- Constants ---- */
+
+constant       ::= 'constant' S constant_value NL
+constant_value ::= INT_TYPE S NAME S INT_LITERAL
+                 | FLOAT_TYPE S NAME S FLOAT
+                 | INT_TYPE '[]' S NAME S '{' S? int_list? S? '}'
+                 | FLOAT_TYPE '[]' S NAME S '{' S? float_list? S? '}'
+                 | 'string' S NAME S STRING
+                 | 'struct' S NAME S '{' S? struct_field_list? S? '}'
+int_list       ::= INT_LITERAL (S? ',' S? INT_LITERAL)*
+float_list     ::= FLOAT (S? ',' S? FLOAT)*
+struct_field_list ::= struct_field_value (S? ',' S? struct_field_value)*
+struct_field_value ::= NAME S? ':' S? NAME
+STRING         ::= '"' (ESCAPE | [^"\])* '"'
+ESCAPE         ::= '\' (["\/bfnrt] | 'u' [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F])
+
+/* ---- Exceptions ---- */
+
+exception      ::= 'exception' S NAME NL
+
+/* ---- Enumerations ---- */
+
+enum           ::= 'enum' S NAME NL
+                   enum_first_value (S? ',' (S | NL)* enum_value)* NL
+                   'end' NL
+enum_first_value ::= NAME S? '=' S? INT_LITERAL
+enum_value     ::= NAME (S? '=' S? INT_LITERAL)?
+
+/* ---- Modifiers ---- */
+
+modifiers      ::= '[' S? modifier (S? ',' S? modifier)* S? ']'
+modifier       ::= NAME ('(' S? modifier_param (S? ',' S? modifier_param)* S? ')')?
+modifier_param ::= NUMBER | NAME
+
+/* ---- Structures ---- */
+
+struct         ::= 'struct' S NAME NL constant* struct_field+ 'end' NL
+struct_field   ::= 'field' S VALUE_TYPE S NAME (S modifiers)? NL
+
+/* ---- Pods ---- */
+
+pod            ::= 'pod' S NAME NL constant* pod_field+ 'end' NL
+pod_field      ::= 'field' S POD_FIELD_TYPE S NAME (S modifiers)? NL
+
+/* ---- Named arrays ---- */
+
+namedarray     ::= 'namedarray' S NAME NL constant* namedarray_field+ 'end' NL
+namedarray_field ::= 'field' S NAMEDARRAY_FIELD_TYPE S NAME (S modifiers)? NL
+
+/* ---- Objects ---- */
+
+object         ::= 'object' S NAME NL (constant | implements)* member+ 'end' NL
+member         ::= property | function | event | objref | pipe | callback
+                 | wire | memory
+parameters     ::= parameter (S? ',' S? parameter)*
+parameter      ::= VALUE_TYPE S NAME
+
+/* ---- Properties ---- */
+
+property       ::= 'property' S VALUE_TYPE S NAME (S modifiers)? NL
+
+/* ---- Functions ---- */
+
+function       ::= 'function' S RETURN_TYPE S NAME
+                   '(' S? function_params? S? ')' (S modifiers)? NL
+function_params ::= (parameter S? ',' S?)* (parameter | generator_parameter)
+generator_parameter ::= GENERATOR_TYPE S NAME
+
+/* ---- Events ---- */
+
+event          ::= 'event' S NAME '(' S? parameters? S? ')' (S modifiers)? NL
+
+/* ---- Objref ---- */
+
+objref         ::= 'objref' S OBJREF_TYPE S NAME (S modifiers)? NL
+
+/* ---- Pipe ---- */
+
+pipe           ::= 'pipe' S VALUE_TYPE S NAME (S modifiers)? NL
+
+/* ---- Callback ---- */
+
+callback       ::= 'callback' S ('void' | VALUE_TYPE) S NAME
+                   '(' S? parameters? S? ')' (S modifiers)? NL
+
+/* ---- Wire ---- */
+
+wire           ::= 'wire' S VALUE_TYPE S NAME (S modifiers)? NL
+
+/* ---- Memory ---- */
+
+memory         ::= 'memory' S MEMORY_TYPE S NAME (S modifiers)? NL
+
+/* ---- Implements ---- */
+
+implements     ::= 'implements' S SERVICE_NAME NL
+
+/* ---- Full service definition ---- */
+
+robdef         ::= service stdver? import* using*
+                   (constant | exception | enum)*
+                   (struct | pod | namedarray | object)*
