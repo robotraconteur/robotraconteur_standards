@@ -37,6 +37,8 @@ struct Everything
     field double[3] fixed_array
     field double[8-] max_array
     field double[2,3,4] multi_array
+    field double[3,] multi_single
+    field double[3,]{list} multi_single_list
     field double[*] multi_var
     field string{list} names
     field Vector3{int32} by_int
@@ -54,6 +56,7 @@ pod Sample
     field uint8[16] id
     field double[4-] limited
     field int32[2,2] matrix
+    field int32[4,] multi_single
     field Point point
 end
 

@@ -61,12 +61,13 @@ INT_TYPE       ::= 'int8' | 'uint8' | 'int16' | 'uint16' | 'int32' | 'uint32'
 FLOAT_TYPE     ::= 'single' | 'double'
 BASE_TYPE      ::= INT_TYPE | FLOAT_TYPE | 'cdouble' | 'csingle' | 'bool'
                  | 'string' | 'varvalue' | SERVICE_NAME
-ARRAY          ::= '[' (POS_INT (',' POS_INT)+ | POS_INT '-'? | '*')? ']'
+MULTI_DIMS     ::= POS_INT ',' (POS_INT (',' POS_INT)*)?
+ARRAY          ::= '[' (MULTI_DIMS | POS_INT '-'? | '*')? ']'
 CONTAINER      ::= '{' ('list' | 'int32' | 'string') '}'
 VALUE_TYPE     ::= BASE_TYPE ARRAY? CONTAINER?
 GENERATOR_TYPE ::= BASE_TYPE ARRAY? '{generator}'
 RETURN_TYPE    ::= 'void' | BASE_TYPE ARRAY? (CONTAINER | '{generator}')?
-POD_FIELD_TYPE ::= BASE_TYPE ('[' (POS_INT (',' POS_INT)+ | POS_INT '-'?) ']')?
+POD_FIELD_TYPE ::= BASE_TYPE ('[' (MULTI_DIMS | POS_INT '-'?) ']')?
 NAMEDARRAY_FIELD_TYPE ::= BASE_TYPE ('[' POS_INT ']')?
 OBJREF_TYPE    ::= ('varobject' | SERVICE_NAME) ('[]' | '{int32}' | '{string}')?
 MEMORY_TYPE    ::= BASE_TYPE '[' '*'? ']'

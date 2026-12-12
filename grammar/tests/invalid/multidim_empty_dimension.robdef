@@ -1,0 +1,8 @@
+# INVALID: multi-dimensional array dimensions must be positive integers
+service experimental.invalid
+
+stdver 0.10
+
+struct S
+    field double[,] x
+end

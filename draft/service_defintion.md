@@ -326,6 +326,10 @@ Multi-dimensional array with fixed dimensions, where each dimension must be a po
     type_name[dim1,dim2]
     type_name[dim1,dim2,dim3]
 
+Multi-dimensional array with a single fixed dimension, written with a trailing comma. This is a multi-dimensional array, not a single-dimensional array. A trailing comma is only allowed when there is one dimension:
+
+    type_name[dim1,]
+
 Multi-dimensional array with variable dimensions:
 
     type_name[*]
@@ -350,6 +354,7 @@ If a `struct`, `object`, `pod` or `namedarray` is imported (and does not have a 
 
 The type syntax is defined by the following rules. A type is always a single lexical token and may not contain blanks.
 
+* `MULTI_DIMS` is the list of dimensions of a fixed size multi-dimensional array.
 * `BASE_TYPE` is the `type_name`: a primitive other than `void`, `varvalue`, or a local or fully qualified user-defined type name.
 * `VALUE_TYPE` is the general type used by fields, properties, parameters, pipes, wires, and callback returns.
 * `GENERATOR_TYPE` is a type with a `{generator}` container, used by the last parameter of a generator function.
@@ -362,12 +367,13 @@ INT_TYPE       ::= 'int8' | 'uint8' | 'int16' | 'uint16' | 'int32' | 'uint32'
 FLOAT_TYPE     ::= 'single' | 'double'
 BASE_TYPE      ::= INT_TYPE | FLOAT_TYPE | 'cdouble' | 'csingle' | 'bool'
                  | 'string' | 'varvalue' | SERVICE_NAME
-ARRAY          ::= '[' (POS_INT (',' POS_INT)+ | POS_INT '-'? | '*')? ']'
+MULTI_DIMS     ::= POS_INT ',' (POS_INT (',' POS_INT)*)?
+ARRAY          ::= '[' (MULTI_DIMS | POS_INT '-'? | '*')? ']'
 CONTAINER      ::= '{' ('list' | 'int32' | 'string') '}'
 VALUE_TYPE     ::= BASE_TYPE ARRAY? CONTAINER?
 GENERATOR_TYPE ::= BASE_TYPE ARRAY? '{generator}'
 RETURN_TYPE    ::= 'void' | BASE_TYPE ARRAY? (CONTAINER | '{generator}')?
-POD_FIELD_TYPE ::= BASE_TYPE ('[' (POS_INT (',' POS_INT)+ | POS_INT '-'?) ']')?
+POD_FIELD_TYPE ::= BASE_TYPE ('[' (MULTI_DIMS | POS_INT '-'?) ']')?
 NAMEDARRAY_FIELD_TYPE ::= BASE_TYPE ('[' POS_INT ']')?
 OBJREF_TYPE    ::= ('varobject' | SERVICE_NAME) ('[]' | '{int32}' | '{string}')?
 MEMORY_TYPE    ::= BASE_TYPE '[' '*'? ']'
