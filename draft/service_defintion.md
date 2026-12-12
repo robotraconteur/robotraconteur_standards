@@ -155,10 +155,8 @@ User-defined names are used throughout *Service Definition* files. These names m
 * Not begin or end with an underscore
 * Not begin with "rr" or "robotraconteur" in any upper and lower case combination
   * Service name segments are exempt from this rule
-* Not begin with:
-  * `get_`
-  * `set_`
-  * `async_`
+* Not begin with `get_`, `set_`, or `async_` in any upper and lower case combination
+* Not be `this`, `self`, or `Me`
 * Not be a keyword
 
 The grammar enforces the character, underscore, and keyword rules. The remaining rules are checked during [Service Definition Verification](#service-definition-verification).
@@ -277,7 +275,7 @@ Named array types are assigned a name in *Service Definition* files.
 
 #### Arrays
 
-Arrays are a single-dimensional indexed sequence of values. *Numeric primitives*, *Pods*, and *Named Arrays* can be arrays. *strings*, *structures*, and *containers* cannot be arrays.
+Arrays are a single-dimensional indexed sequence of values. *Numeric primitives*, *Pods*, and *Named Arrays* can be arrays. *strings*, *varvalues*, *structures*, and *containers* cannot be arrays.
 
 Arrays can be variable length, variable length with a maximum length, or have a fixed length.
 
@@ -291,7 +289,7 @@ Arrays can be variable length, variable length with a maximum length, or have a 
 
 #### Variant Types
 
-A *variant* is a wildcard type that can take any valid Robot Raconteur type. The `varvalue` keyword is used to specify a variant value type.
+A *variant* is a wildcard type that can take any valid Robot Raconteur type. The `varvalue` keyword is used to specify a variant value type. A `varvalue` cannot be an array or a multi-dimensional array. A sequence of variants is stored in a container, such as `varvalue{list}`.
 
 ### Object Types
 
@@ -663,14 +661,14 @@ robdef         ::= service stdver? import* using*
 
 The following rules must be verified after a *Service Definition* has been parsed:
 
-* Names must be valid as described in the [Names](#names) section, including the rules on the `rr`, `robotraconteur`, `get_`, `set_`, and `async_` prefixes
+* Names must be valid as described in the [Names](#names) section, including the rules on the `rr`, `robotraconteur`, `get_`, `set_`, and `async_` prefixes and the reserved names `this`, `self`, and `Me`
 * Service definition scope level names including the names of structs, pods, namedarrays, objects, exceptions, constants, enums, and using aliases, must be unique
 * Block scope names including the names of constants, fields, members, and enumeration values must be unique within the block. They are not required to be unique against service definition scope names.
 * Modifiers are valid and are unique, or have unique parameters if the modifier name is repeated. Unknown modifiers should be ignored and a warning generated. Modifier parameters that are names must refer to constants declared in the same scope.
 * All imported service definitions and service definition types are available
 * Imported service definitions do not have greater `stdver`
 * All types are valid and follow the rules for each type and usage, including:
-  * Only numeric primitives, pods, and named arrays may be arrays
+  * Only numeric primitives, pods, and named arrays may be arrays. Strings, varvalues, and structures may not be arrays
   * Enumerations may not be used in arrays
   * Pod fields must be numeric primitives, pods, or named arrays
   * Named array fields must be numeric primitives or named arrays, and all elements of a named array must have the same primitive type
