@@ -1,0 +1,9 @@
+# INVALID: the first enum value must have an explicit value
+service experimental.invalid
+
+stdver 0.10
+
+enum E
+    a,
+    b
+end

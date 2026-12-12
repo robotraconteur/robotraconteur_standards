@@ -1,0 +1,6 @@
+# INVALID: only JSON escapes are allowed in strings
+service experimental.invalid
+
+stdver 0.10
+
+constant string C "bad \q escape"

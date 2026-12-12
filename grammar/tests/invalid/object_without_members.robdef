@@ -1,0 +1,7 @@
+# INVALID: an object must have at least one member
+service experimental.invalid
+
+stdver 0.10
+
+object O
+end

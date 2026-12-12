@@ -1,0 +1,8 @@
+# INVALID: memory types must be [] or [*]
+service experimental.invalid
+
+stdver 0.10
+
+object O
+    memory double[3] m
+end

@@ -1,0 +1,8 @@
+# INVALID: a type reference may not contain blanks
+service experimental.invalid
+
+stdver 0.10
+
+struct S
+    field double [3] x
+end

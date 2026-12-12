@@ -1,0 +1,4 @@
+# INVALID: the service declaration must be first
+stdver 0.10
+
+service experimental.invalid

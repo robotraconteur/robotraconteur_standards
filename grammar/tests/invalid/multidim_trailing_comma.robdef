@@ -1,0 +1,8 @@
+# INVALID: a trailing comma is only allowed with a single dimension
+service experimental.invalid
+
+stdver 0.10
+
+struct S
+    field double[5,6,] x
+end

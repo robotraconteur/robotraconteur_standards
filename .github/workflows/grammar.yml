@@ -1,0 +1,82 @@
+name: Service definition grammar
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly, to catch changes in the standard robdefs and the reference parser
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  grammar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: robotraconteur_standards
+
+      - uses: actions/checkout@v4
+        with:
+          repository: robotraconteur/robotraconteur_standard_robdef
+          path: robotraconteur_standard_robdef
+
+      - uses: actions/checkout@v4
+        with:
+          repository: robotraconteur/robotraconteur
+          path: robotraconteur
+          sparse-checkout: |
+            test
+            examples
+            RobotRaconteurCore/src
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r robotraconteur_standards/grammar/requirements.txt
+
+      - name: Test grammar
+        env:
+          RR_STANDARD_ROBDEF_DIR: ${{ github.workspace }}/robotraconteur_standard_robdef
+          ROBOTRACONTEUR_DIR: ${{ github.workspace }}/robotraconteur
+        run: python -m pytest robotraconteur_standards/grammar/tests -v
+
+  compare-reference-parser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: robotraconteur_standards
+
+      - uses: actions/checkout@v4
+        with:
+          repository: robotraconteur/robotraconteur_standard_robdef
+          path: robotraconteur_standard_robdef
+
+      - uses: actions/checkout@v4
+        with:
+          repository: robotraconteur/robotraconteur
+          path: robotraconteur
+          sparse-checkout: |
+            test
+            examples
+            RobotRaconteurCore/src
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r robotraconteur_standards/grammar/requirements.txt robotraconteur
+
+      - name: Compare with reference parser
+        run: >
+          python robotraconteur_standards/grammar/compare_reference.py
+          robotraconteur_standards/grammar/tests
+          robotraconteur_standard_robdef
+          robotraconteur

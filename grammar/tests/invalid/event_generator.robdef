@@ -1,0 +1,8 @@
+# INVALID: event parameters may not be generators
+service experimental.invalid
+
+stdver 0.10
+
+object O
+    event e(int32{generator} a)
+end

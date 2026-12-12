@@ -1,0 +1,6 @@
+# INVALID: a line continuation may not be on the last line
+service experimental.invalid
+
+stdver 0.10
+
+exception E \

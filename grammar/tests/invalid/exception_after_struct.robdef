@@ -1,0 +1,10 @@
+# INVALID: exceptions must precede struct, pod, namedarray and object
+service experimental.invalid
+
+stdver 0.10
+
+struct S
+    field int32 x
+end
+
+exception E

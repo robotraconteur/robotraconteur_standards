@@ -1,0 +1,9 @@
+# INVALID: block constants must precede fields
+service experimental.invalid
+
+stdver 0.10
+
+struct S
+    field int32 x
+    constant int32 C 1
+end

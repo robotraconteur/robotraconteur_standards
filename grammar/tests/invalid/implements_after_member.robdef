@@ -1,0 +1,9 @@
+# INVALID: implements must precede members
+service experimental.invalid
+
+stdver 0.10
+
+object O
+    property int32 p
+    implements experimental.other.Base
+end

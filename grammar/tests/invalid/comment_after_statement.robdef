@@ -1,0 +1,8 @@
+# INVALID: comments must be on their own line
+service experimental.invalid
+
+stdver 0.10
+
+struct S
+    field int32 x # comment
+end

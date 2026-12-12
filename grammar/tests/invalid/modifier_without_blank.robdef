@@ -1,0 +1,8 @@
+# INVALID: a modifier list must be separated from the name by a blank
+service experimental.invalid
+
+stdver 0.10
+
+object O
+    property int32 p[readonly]
+end

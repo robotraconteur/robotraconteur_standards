@@ -1,0 +1,8 @@
+# INVALID: end struct is deprecated syntax
+service experimental.invalid
+
+stdver 0.10
+
+struct S
+    field int32 x
+end struct
