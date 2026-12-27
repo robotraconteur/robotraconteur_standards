@@ -1,0 +1,6 @@
+# INVALID: an unsigned constant must not have a minus sign, even for zero
+service experimental.invalid
+
+stdver 0.10
+
+constant uint32 Z -0

@@ -1,0 +1,6 @@
+# INVALID: the values of an unsigned array constant must not have a minus sign
+service experimental.invalid
+
+stdver 0.10
+
+constant uint16[] A {1, -0x0}

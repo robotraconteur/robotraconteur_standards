@@ -123,6 +123,7 @@ Numeric literals are used in *Service Definition* files in specific places, such
 * `INT` is a decimal integer.
 * `HEX_INT` is a hexadecimal integer.
 * `INT_LITERAL` is a hexadecimal or decimal integer.
+* `UINT_LITERAL` is a hexadecimal or decimal integer without a minus sign. Unsigned integer constants use it.
 * `FLOAT` is a floating point rational. Every decimal integer is also a valid `FLOAT`.
 * `NUMBER` is any supported numeric literal.
 
@@ -131,6 +132,7 @@ POS_INT        ::= [1-9] [0-9]*
 INT            ::= [+-]? ('0' | POS_INT)
 HEX_INT        ::= [+-]? '0x' [0-9a-fA-F]+
 INT_LITERAL    ::= HEX_INT | INT
+UINT_LITERAL   ::= '+'? ('0x' [0-9a-fA-F]+ | '0' | POS_INT)
 FLOAT          ::= [+-]? (('0' | POS_INT) ('.' [0-9]*)? | '.' [0-9]+) ([eE] [+-]? [0-9]+)?
 NUMBER         ::= HEX_INT | FLOAT
 ```
@@ -357,6 +359,7 @@ If a `struct`, `object`, `pod` or `namedarray` is imported (and does not have a 
 The type syntax is defined by the following rules. A type is always a single lexical token and may not contain blanks.
 
 * `MULTI_DIMS` is the list of dimensions of a fixed size multi-dimensional array.
+* `SINT_TYPE` and `UINT_TYPE` are the signed and unsigned integer types, and `INT_TYPE` is either.
 * `BASE_TYPE` is the `type_name`: a primitive other than `void`, `varvalue`, or a local or fully qualified user-defined type name.
 * `VALUE_TYPE` is the general type used by fields, properties, parameters, pipes, wires, and callback returns.
 * `GENERATOR_TYPE` is a type with a `{generator}` container, used by the last parameter of a generator function.
@@ -364,8 +367,9 @@ The type syntax is defined by the following rules. A type is always a single lex
 * `POD_FIELD_TYPE`, `NAMEDARRAY_FIELD_TYPE`, `OBJREF_TYPE`, and `MEMORY_TYPE` are the restricted types used by pod fields, named array fields, `objref` members, and `memory` members.
 
 ```ebnf
-INT_TYPE       ::= 'int8' | 'uint8' | 'int16' | 'uint16' | 'int32' | 'uint32'
-                 | 'int64' | 'uint64'
+SINT_TYPE      ::= 'int8' | 'int16' | 'int32' | 'int64'
+UINT_TYPE      ::= 'uint8' | 'uint16' | 'uint32' | 'uint64'
+INT_TYPE       ::= SINT_TYPE | UINT_TYPE
 FLOAT_TYPE     ::= 'single' | 'double'
 BASE_TYPE      ::= INT_TYPE | FLOAT_TYPE | 'cdouble' | 'csingle' | 'bool'
                  | 'string' | 'varvalue' | SERVICE_NAME
@@ -442,13 +446,16 @@ Constant structures can be declared with fields pointing to other constants defi
 
 ```ebnf
 constant       ::= 'constant' S constant_value NL
-constant_value ::= INT_TYPE S NAME S INT_LITERAL
+constant_value ::= SINT_TYPE S NAME S INT_LITERAL
+                 | UINT_TYPE S NAME S UINT_LITERAL
                  | FLOAT_TYPE S NAME S FLOAT
-                 | INT_TYPE '[]' S NAME S '{' S? int_list? S? '}'
+                 | SINT_TYPE '[]' S NAME S '{' S? int_list? S? '}'
+                 | UINT_TYPE '[]' S NAME S '{' S? uint_list? S? '}'
                  | FLOAT_TYPE '[]' S NAME S '{' S? float_list? S? '}'
                  | 'string' S NAME S STRING
                  | 'struct' S NAME S '{' S? struct_field_list? S? '}'
 int_list       ::= INT_LITERAL (S? ',' S? INT_LITERAL)*
+uint_list      ::= UINT_LITERAL (S? ',' S? UINT_LITERAL)*
 float_list     ::= FLOAT (S? ',' S? FLOAT)*
 struct_field_list ::= struct_field_value (S? ',' S? struct_field_value)*
 struct_field_value ::= NAME S? ':' S? NAME
