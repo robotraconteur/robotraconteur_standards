@@ -575,7 +575,7 @@ Currently used modifiers for properties are `readonly`, `writeonly`, `perclient`
 
 #### Functions
 
-Function declarations may be non-generator or generator functions. A function is a generator function if the last parameter or the return type has a `{generator}` container type. Only the last parameter may have a `{generator}` container type.
+Function declarations may be non-generator or generator functions. A function is a generator function if the last parameter or the return type has a `{generator}` container type. Only the last parameter may have a `{generator}` container type. If the last parameter has a `{generator}` container type, the return type must be `void` or have a `{generator}` container type: a generator function returns a generator.
 
 ```ebnf
 function       ::= 'function' S RETURN_TYPE S NAME
