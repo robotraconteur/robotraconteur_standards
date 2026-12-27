@@ -1,0 +1,8 @@
+# INVALID: every segment of a service name is a NAME and may not be a keyword
+service experimental.pipe
+
+stdver 0.10
+
+struct S
+    field int32 a
+end

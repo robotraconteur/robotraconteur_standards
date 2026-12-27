@@ -158,7 +158,7 @@ User-defined names are used throughout *Service Definition* files. These names m
 * Not begin with "rr" or "robotraconteur" in any upper and lower case combination
   * In a service name, this rule and the `get_`, `set_`, and `async_` rule apply to the first segment only; later segments are exempt. Service names starting with `RobotRaconteurTestService` or equal to `RobotRaconteurServiceIndex` are reserved for Robot Raconteur and exempt from the rules on reserved prefixes
 * Not begin with `get_`, `set_`, or `async_` in any upper and lower case combination
-* Not be `this`, `self`, or `Me`
+* Not be `this`, `self`, or `Me`. This applies to every name, including each segment of a service name, parameter names, and modifier names
 * Not be a keyword
 
 The grammar enforces the character, underscore, and keyword rules. The remaining rules are checked during [Service Definition Verification](#service-definition-verification).
