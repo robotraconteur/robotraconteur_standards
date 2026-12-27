@@ -498,7 +498,7 @@ enum_value     ::= NAME (S? '=' S? INT_LITERAL)?
 
 ### Modifiers
 
-*Modifiers* may optionally be applied to *structure* fields, *pod* fields, *namedarray* fields, and *object* members. A list of modifiers is declared between square brackets, separated by commas, on the same line after the declaration of the *field* or *member*. The modifier list must be separated from the declaration by at least one blank. Modifiers may either be a single word, such as `readonly`, or may contain parameters between parentheses, such as `mymodifier(10,34.4,myconstant)`. Parameters must be a constant integer scalar, a constant float scalar, or the name of a constant declared in the same scope. Currently used modifier names include `readonly`, `writeonly`, `unreliable`, `urgent`, `perclient`, `nolock`, `nolockread`, `actuates`, and `influences`. A field or member may have at most 32 modifiers, and a modifier may have at most 16 parameters (see [Limits](#limits)).
+*Modifiers* may optionally be applied to *structure* fields, *pod* fields, *namedarray* fields, and *object* members. A list of modifiers is declared between square brackets, separated by commas, on the same line after the declaration of the *field* or *member*. The modifier list must be separated from the declaration by at least one blank. Modifiers may either be a single word, such as `readonly`, or may contain parameters between parentheses, such as `mymodifier(10,34.4,myconstant)`. Parameters must be a constant integer scalar, a constant float scalar, or the name of a constant declared in the same block or at service definition scope. Imported constants cannot be used. Currently used modifier names include `readonly`, `writeonly`, `unreliable`, `urgent`, `perclient`, `nolock`, `nolockread`, `actuates`, and `influences`. A field or member may have at most 32 modifiers, and a modifier may have at most 16 parameters (see [Limits](#limits)).
 
 ```ebnf
 modifiers      ::= '[' S? modifier (S? ',' S? modifier)* S? ']'
@@ -708,7 +708,7 @@ The following rules must be verified after a *Service Definition* has been parse
 * Block scope names including the names of constants, fields, members, and enumeration values must be unique within the block. They are not required to be unique against service definition scope names.
 * Enumeration values must be unique within the enumeration
 * Parameter names of a function, event, or callback must be unique
-* Modifiers are valid and are unique, or have unique parameters if the modifier name is repeated. Unknown modifiers should be ignored and a warning generated. Modifier parameters that are names must refer to constants declared in the same scope.
+* Modifiers are valid and are unique, or have unique parameters if the modifier name is repeated. Unknown modifiers should be ignored and a warning generated. Modifier parameters that are names must refer to constants declared in the same block or at service definition scope.
 * All imported service definitions and service definition types are available
 * Imported service definitions do not have greater `stdver`. If the importing service definition has a `stdver`, every imported service definition must have one too
 * All types are valid and follow the rules for each type and usage, including:
