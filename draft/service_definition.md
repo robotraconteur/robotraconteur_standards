@@ -403,7 +403,7 @@ This declaration must only appear once.
 
 ### Standard Version
 
-The *Service Definition* standard version should follow the *Service Name*. It is the minimum version of Robot Raconteur required to use the service definition, and implementations shall reject a service definition with a greater `stdver` than their own version. It must be 0.9 or greater; a smaller value is a parse error. Some rules of this document depend on the `stdver`, as noted where they apply. A service definition without `stdver` has no minimum version and is parsed as predating 0.9.2, so the deprecated syntax below is accepted with a warning.
+The *Service Definition* standard version should follow the *Service Name*. It is the minimum version of Robot Raconteur required to use the service definition, and implementations shall reject a service definition with a greater `stdver` than their own version. It must be 0.9 or greater; a smaller value is a parse error. Each part of the version is an integer from 0 to 4294967295. Some rules of this document depend on the `stdver`, as noted where they apply. A service definition without `stdver` has no minimum version and is parsed as predating 0.9.2, so the deprecated syntax below is accepted with a warning.
 
 ```ebnf
 stdver         ::= 'stdver' S VERSION NL
