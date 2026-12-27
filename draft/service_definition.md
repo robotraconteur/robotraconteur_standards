@@ -79,7 +79,7 @@ Before the grammar is applied, the file is processed as follows:
 
 1. The file is split into physical lines at each line ending.
 2. Comment lines and documentation comment lines (see [Comments](#comments)) are removed.
-3. A line that ends with a backslash `\` is joined with the physical line that follows it. The backslash is replaced with a single blank. This is repeated while the joined line ends with a backslash. The line that follows a backslash is joined as is, even if it would otherwise be a comment line. A backslash must not end the last line of the file.
+3. A line that ends with a backslash `\` is joined with the physical line that follows it. The backslash is replaced with a single blank. This is repeated while the joined line ends with a backslash. The line that follows a backslash is joined as is, even if it would otherwise be a comment line. The joined line is not a comment: a `#` in it is part of the statement, which is then a syntax error. A backslash must not end the last line of the file.
 4. Blanks (spaces and tabs) at the beginning and end of each line are removed.
 5. Empty lines are removed.
 6. Each remaining line is terminated by a single line feed, `NL`.
