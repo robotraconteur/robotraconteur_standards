@@ -687,6 +687,7 @@ Service definitions are often received from other nodes, and are parsed and veri
 | Declarations at service definition scope (`using`, `constant`, `exception`, `enum`, `struct`, `pod`, `namedarray`, and `object` combined) | 256 |
 | Fields, members, constants, or enumeration values in one block (`struct`, `pod`, `namedarray`, `object`, or `enum`) | 512 |
 | Fields, members, and function, event, and callback parameters in one service definition | 2048 |
+| Array length, maximum array length, or one dimension of a fixed multi-dimensional array | 2147483647 |
 | Length of a chain of declarations that each use the next: pods or named arrays used as field types; constant structures that refer to constant structures; imports; or implemented objects | 64 |
 | Service definitions verified together (a service definition and the service definitions it imports, directly or indirectly) | 1024 |
 
