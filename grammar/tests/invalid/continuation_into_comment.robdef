@@ -1,0 +1,10 @@
+# INVALID: a line joined by a continuation is not a comment line, even if it starts with #
+service experimental.invalid
+
+stdver 0.10
+
+struct S
+    field int32 a
+    \
+    # not a comment after joining
+end

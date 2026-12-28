@@ -15,6 +15,7 @@ constant uint32 HEX_CONST 0xFF
 constant double FLOAT_CONST -1.5e3
 constant single INT_AS_FLOAT 2
 constant int16[] INT_ARRAY {1, -2, 0x3}
+constant uint8[] UINT_ARRAY {+1, 0x2, 0}
 constant double[] FLOAT_ARRAY {}
 constant string STR_CONST "tab\t quote\" slash\/ unicode\u00e9"
 constant struct STRUCT_CONST {a: INT_CONST, b : HEX_CONST}

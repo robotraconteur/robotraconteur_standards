@@ -79,7 +79,7 @@ Before the grammar is applied, the file is processed as follows:
 
 1. The file is split into physical lines at each line ending.
 2. Comment lines and documentation comment lines (see [Comments](#comments)) are removed.
-3. A line that ends with a backslash `\` is joined with the physical line that follows it. The backslash is replaced with a single blank. This is repeated while the joined line ends with a backslash. The line that follows a backslash is joined as is, even if it would otherwise be a comment line. A backslash must not end the last line of the file.
+3. A line that ends with a backslash `\` is joined with the physical line that follows it. The backslash is replaced with a single blank. This is repeated while the joined line ends with a backslash. The line that follows a backslash is joined as is, even if it would otherwise be a comment line. The joined line is not a comment: a `#` in it is part of the statement, which is then a syntax error. A backslash must not end the last line of the file.
 4. Blanks (spaces and tabs) at the beginning and end of each line are removed.
 5. Empty lines are removed.
 6. Each remaining line is terminated by a single line feed, `NL`.
@@ -123,6 +123,7 @@ Numeric literals are used in *Service Definition* files in specific places, such
 * `INT` is a decimal integer.
 * `HEX_INT` is a hexadecimal integer.
 * `INT_LITERAL` is a hexadecimal or decimal integer.
+* `UINT_LITERAL` is a hexadecimal or decimal integer without a minus sign. Unsigned integer constants use it.
 * `FLOAT` is a floating point rational. Every decimal integer is also a valid `FLOAT`.
 * `NUMBER` is any supported numeric literal.
 
@@ -131,6 +132,7 @@ POS_INT        ::= [1-9] [0-9]*
 INT            ::= [+-]? ('0' | POS_INT)
 HEX_INT        ::= [+-]? '0x' [0-9a-fA-F]+
 INT_LITERAL    ::= HEX_INT | INT
+UINT_LITERAL   ::= '+'? ('0x' [0-9a-fA-F]+ | '0' | POS_INT)
 FLOAT          ::= [+-]? (('0' | POS_INT) ('.' [0-9]*)? | '.' [0-9]+) ([eE] [+-]? [0-9]+)?
 NUMBER         ::= HEX_INT | FLOAT
 ```
@@ -156,7 +158,7 @@ User-defined names are used throughout *Service Definition* files. These names m
 * Not begin with "rr" or "robotraconteur" in any upper and lower case combination
   * In a service name, this rule and the `get_`, `set_`, and `async_` rule apply to the first segment only; later segments are exempt. Service names starting with `RobotRaconteurTestService` or equal to `RobotRaconteurServiceIndex` are reserved for Robot Raconteur and exempt from the rules on reserved prefixes
 * Not begin with `get_`, `set_`, or `async_` in any upper and lower case combination
-* Not be `this`, `self`, or `Me`
+* Not be `this`, `self`, or `Me`. This applies to every name, including each segment of a service name, parameter names, and modifier names
 * Not be a keyword
 
 The grammar enforces the character, underscore, and keyword rules. The remaining rules are checked during [Service Definition Verification](#service-definition-verification).
@@ -357,6 +359,7 @@ If a `struct`, `object`, `pod` or `namedarray` is imported (and does not have a 
 The type syntax is defined by the following rules. A type is always a single lexical token and may not contain blanks.
 
 * `MULTI_DIMS` is the list of dimensions of a fixed size multi-dimensional array.
+* `SINT_TYPE` and `UINT_TYPE` are the signed and unsigned integer types, and `INT_TYPE` is either.
 * `BASE_TYPE` is the `type_name`: a primitive other than `void`, `varvalue`, or a local or fully qualified user-defined type name.
 * `VALUE_TYPE` is the general type used by fields, properties, parameters, pipes, wires, and callback returns.
 * `GENERATOR_TYPE` is a type with a `{generator}` container, used by the last parameter of a generator function.
@@ -364,8 +367,9 @@ The type syntax is defined by the following rules. A type is always a single lex
 * `POD_FIELD_TYPE`, `NAMEDARRAY_FIELD_TYPE`, `OBJREF_TYPE`, and `MEMORY_TYPE` are the restricted types used by pod fields, named array fields, `objref` members, and `memory` members.
 
 ```ebnf
-INT_TYPE       ::= 'int8' | 'uint8' | 'int16' | 'uint16' | 'int32' | 'uint32'
-                 | 'int64' | 'uint64'
+SINT_TYPE      ::= 'int8' | 'int16' | 'int32' | 'int64'
+UINT_TYPE      ::= 'uint8' | 'uint16' | 'uint32' | 'uint64'
+INT_TYPE       ::= SINT_TYPE | UINT_TYPE
 FLOAT_TYPE     ::= 'single' | 'double'
 BASE_TYPE      ::= INT_TYPE | FLOAT_TYPE | 'cdouble' | 'csingle' | 'bool'
                  | 'string' | 'varvalue' | SERVICE_NAME
@@ -403,7 +407,7 @@ This declaration must only appear once.
 
 ### Standard Version
 
-The *Service Definition* standard version should follow the *Service Name*. It is the minimum version of Robot Raconteur required to use the service definition, and implementations shall reject a service definition with a greater `stdver` than their own version. It must be 0.9 or greater; a smaller value is a parse error. Some rules of this document depend on the `stdver`, as noted where they apply. A service definition without `stdver` has no minimum version and is parsed as predating 0.9.2, so the deprecated syntax below is accepted with a warning.
+The *Service Definition* standard version should follow the *Service Name*. It is the minimum version of Robot Raconteur required to use the service definition, and implementations shall reject a service definition with a greater `stdver` than their own version. It must be 0.9 or greater; a smaller value is a parse error. Each part of the version is an integer from 0 to 4294967295. Some rules of this document depend on the `stdver`, as noted where they apply. A service definition without `stdver` has no minimum version and is parsed as predating 0.9.2, so the deprecated syntax below is accepted with a warning.
 
 ```ebnf
 stdver         ::= 'stdver' S VERSION NL
@@ -442,13 +446,16 @@ Constant structures can be declared with fields pointing to other constants defi
 
 ```ebnf
 constant       ::= 'constant' S constant_value NL
-constant_value ::= INT_TYPE S NAME S INT_LITERAL
+constant_value ::= SINT_TYPE S NAME S INT_LITERAL
+                 | UINT_TYPE S NAME S UINT_LITERAL
                  | FLOAT_TYPE S NAME S FLOAT
-                 | INT_TYPE '[]' S NAME S '{' S? int_list? S? '}'
+                 | SINT_TYPE '[]' S NAME S '{' S? int_list? S? '}'
+                 | UINT_TYPE '[]' S NAME S '{' S? uint_list? S? '}'
                  | FLOAT_TYPE '[]' S NAME S '{' S? float_list? S? '}'
                  | 'string' S NAME S STRING
                  | 'struct' S NAME S '{' S? struct_field_list? S? '}'
 int_list       ::= INT_LITERAL (S? ',' S? INT_LITERAL)*
+uint_list      ::= UINT_LITERAL (S? ',' S? UINT_LITERAL)*
 float_list     ::= FLOAT (S? ',' S? FLOAT)*
 struct_field_list ::= struct_field_value (S? ',' S? struct_field_value)*
 struct_field_value ::= NAME S? ':' S? NAME
@@ -491,7 +498,7 @@ enum_value     ::= NAME (S? '=' S? INT_LITERAL)?
 
 ### Modifiers
 
-*Modifiers* may optionally be applied to *structure* fields, *pod* fields, *namedarray* fields, and *object* members. A list of modifiers is declared between square brackets, separated by commas, on the same line after the declaration of the *field* or *member*. The modifier list must be separated from the declaration by at least one blank. Modifiers may either be a single word, such as `readonly`, or may contain parameters between parentheses, such as `mymodifier(10,34.4,myconstant)`. Parameters must be a constant integer scalar, a constant float scalar, or the name of a constant declared in the same scope. Currently used modifier names include `readonly`, `writeonly`, `unreliable`, `urgent`, `perclient`, `nolock`, `nolockread`, `actuates`, and `influences`. A field or member may have at most 32 modifiers, and a modifier may have at most 16 parameters (see [Limits](#limits)).
+*Modifiers* may optionally be applied to *structure* fields, *pod* fields, *namedarray* fields, and *object* members. A list of modifiers is declared between square brackets, separated by commas, on the same line after the declaration of the *field* or *member*. The modifier list must be separated from the declaration by at least one blank. Modifiers may either be a single word, such as `readonly`, or may contain parameters between parentheses, such as `mymodifier(10,34.4,myconstant)`. Parameters must be a constant integer scalar, a constant float scalar, or the name of a constant declared in the same block or at service definition scope. Imported constants cannot be used. Currently used modifier names include `readonly`, `writeonly`, `unreliable`, `urgent`, `perclient`, `nolock`, `nolockread`, `actuates`, and `influences`. A field or member may have at most 32 modifiers, and a modifier may have at most 16 parameters (see [Limits](#limits)).
 
 ```ebnf
 modifiers      ::= '[' S? modifier (S? ',' S? modifier)* S? ']'
@@ -575,7 +582,7 @@ Currently used modifiers for properties are `readonly`, `writeonly`, `perclient`
 
 #### Functions
 
-Function declarations may be non-generator or generator functions. A function is a generator function if the last parameter or the return type has a `{generator}` container type. Only the last parameter may have a `{generator}` container type.
+Function declarations may be non-generator or generator functions. A function is a generator function if the last parameter or the return type has a `{generator}` container type. Only the last parameter may have a `{generator}` container type. If the last parameter has a `{generator}` container type, the return type must be `void` or have a `{generator}` container type: a generator function returns a generator.
 
 ```ebnf
 function       ::= 'function' S RETURN_TYPE S NAME
@@ -687,6 +694,7 @@ Service definitions are often received from other nodes, and are parsed and veri
 | Declarations at service definition scope (`using`, `constant`, `exception`, `enum`, `struct`, `pod`, `namedarray`, and `object` combined) | 256 |
 | Fields, members, constants, or enumeration values in one block (`struct`, `pod`, `namedarray`, `object`, or `enum`) | 512 |
 | Fields, members, and function, event, and callback parameters in one service definition | 2048 |
+| Array length, maximum array length, or one dimension of a fixed multi-dimensional array | 2147483647 |
 | Length of a chain of declarations that each use the next: pods or named arrays used as field types; constant structures that refer to constant structures; imports; or implemented objects | 64 |
 | Service definitions verified together (a service definition and the service definitions it imports, directly or indirectly) | 1024 |
 
@@ -700,7 +708,7 @@ The following rules must be verified after a *Service Definition* has been parse
 * Block scope names including the names of constants, fields, members, and enumeration values must be unique within the block. They are not required to be unique against service definition scope names.
 * Enumeration values must be unique within the enumeration
 * Parameter names of a function, event, or callback must be unique
-* Modifiers are valid and are unique, or have unique parameters if the modifier name is repeated. Unknown modifiers should be ignored and a warning generated. Modifier parameters that are names must refer to constants declared in the same scope.
+* Modifiers are valid and are unique, or have unique parameters if the modifier name is repeated. Unknown modifiers should be ignored and a warning generated. Modifier parameters that are names must refer to constants declared in the same block or at service definition scope.
 * All imported service definitions and service definition types are available
 * Imported service definitions do not have greater `stdver`. If the importing service definition has a `stdver`, every imported service definition must have one too
 * All types are valid and follow the rules for each type and usage, including:
